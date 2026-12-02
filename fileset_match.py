@@ -35,6 +35,15 @@ def vtable_slots(side, base):
     return []  # unterminated, so no proven table extent
 
 
+def owns_method(table, method):
+    """Check the C++ owning class, not a class mentioned in parameters."""
+    cls = table.removeprefix('__ZTV')
+    if cls.startswith('N') and cls.endswith('E'):
+        cls = cls[1:-1]
+    return any(method.startswith('__ZN' + qualifiers + cls)
+               for qualifiers in ('', 'K', 'V', 'VK', 'KV'))
+
+
 class Side:
     """Functions, references and pointer fixups of one kernel."""
 
@@ -314,7 +323,12 @@ class Matcher:
                 if index + 1 < len(anchors) and anchors[index + 1] - target < 0x10000 and \
                         pairs[anchors[index + 1]] - ref != anchors[index + 1] - target:
                     continue
-            if reference.section_of(ref).split(',')[1] != self.original.section_of(target).split(',')[1]:
+            # A Linux comparison may lack a containing section for an anchor.
+            # Such an anchor cannot establish a data identity.
+            reference_section = reference.section_of(ref)
+            original_section = self.original.section_of(target)
+            if ',' not in reference_section or ',' not in original_section or \
+                    reference_section.split(',')[1] != original_section.split(',')[1]:
                 continue
             name, addend = reference.name_at(ref)
             if name is None or addend not in (0, 16) or (addend and not name.startswith('__ZTV')):
@@ -877,7 +891,7 @@ class Matcher:
                 names = [n for n in self.native.symbol_names.get(address,()) if n.startswith('__ZTV')]
                 if not names:
                     continue
-                if not any(name[5:] in method for name in names
+                if not any(owns_method(name, method) for name in names
                            for method in self.native.symbol_names.get(native,())):
                     continue
                 slots = vtable_slots(self.native,address)
