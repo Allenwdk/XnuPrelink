@@ -79,3 +79,20 @@ The 24A446 fixture also pins `IOCircularDataQueueCopyLatest` and `get_aiotask`.
 A complete rebuild of the native adapter archives changed the RELEASE reference
 layout and lost these two order-based matches. Their original function digests,
 source consumers and accessor/copy semantics are recorded in the fixture.
+
+
+Uke uses the upstream matcher and reviewed fixture with an Apple-clang RELEASE/LTO
+comparison image supplied through the existing --fileset-reference interface.
+The comparison build must inherit XNU_KERNEL_CHAINED_FIXUPS=1 from the selected
+arm64e configuration. The native kernel remains Linux-built and keeps its PAC
+authentication-failure checks. The fork retains the loader's exact root/member
+CPU-subtype contract, a missing-section guard for Linux reference analysis,
+and the strict C++ owning-class check required by the workspace rules.
+Previous Uke v9 heuristics and supplemental function anchors are archived in
+the workspace control experiment, rather than applied to this pipeline.
+The unmapped-call reporter's from is the stripped return address; follow the
+preceding call and authenticated thunk slot to identify the missing target.
+
+The optional `__UNIXNU_EXEC`, `__UNIXNU_RO` and `__UNIXNU_RW` native driver
+mappings follow the original collection with their linked RX, R and RW permissions.
+The board XNU configuration maps them permanently during VM initialization.

@@ -290,6 +290,8 @@ class SegmentedEmit(Emit):
         struct.pack_into('<II', self.data, self.fileoff+16, len(rebuilt), len(commands))
         flags, = struct.unpack_from('<I', self.data, self.fileoff+24)
         struct.pack_into('<I', self.data, self.fileoff+24, flags | MH_DYLIB_IN_CACHE)
+        # Preserve the loader's root/member CPU subtype contract on uke.
+        struct.pack_into('<I', self.data, self.fileoff+8, struct.unpack_from('<I', self.data, 8)[0])
         # corecrypto authenticates the relocated __text bytes in a fileset.
         code = next(s for s in self.native.sections if s['segment'] == '__TEXT_EXEC' and s['name'] == '__text')
         seals = [s for s in self.native.sections if s['name'] == '__fips_hmacs']
