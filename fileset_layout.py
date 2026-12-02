@@ -136,6 +136,16 @@ class Layout:
             self.reserve(name, address)
             self.roots[name] = dict(segment, va=address, fileoff=address-cache.base,
                                     filesize=segment['size'])
+        for name, protection in (('__UNIXNU_EXEC', 5), ('__UNIXNU_RO', 1), ('__UNIXNU_RW', 3)):
+            segment = next((s for s in native.segments if s['name'] == name and s['size']), None)
+            if segment is None:
+                continue
+            flags = struct.unpack_from('<II', native.data, segment['command_offset'] + 56)
+            if name in self.roots or flags != (protection, protection) or (protection != 3 and segment['size'] != segment['filesize']):
+                raise ValueError(f'Invalid native driver segment {name}')
+            address = self.allocate(segment['size'])
+            self.reserve(name, address)
+            self.roots[name] = dict(segment, va=address, fileoff=address - cache.base, filesize=segment['size'])
         # Zero-sized markers have distinct semantics even when their old
         # addresses alias a real segment. Relocate them by section ordinal.
         for segment in native.segments:
